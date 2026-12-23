@@ -9,8 +9,6 @@
 const CFG = {
   OMDB_KEY: '4b251b1e',
   OMDB: 'https://www.omdbapi.com/',
-  STREAM_MOVIE: 'https://streamimdb.ru/embed/movie/',
-  STREAM_TV: 'https://streamimdb.ru/embed/tv/',
   HERO_MS: 7000,
   CACHE_TTL_MS: 48 * 60 * 60 * 1000,
   CACHE_MAX: 120,
@@ -263,12 +261,11 @@ function refreshWLBtns(id) {
 function addHistory(movie) {
   if (!movie?.imdbID) return;
   const idx = S.history.findIndex(m => m.imdbID === movie.imdbID);
-  const prevProgress = idx >= 0 ? (S.history[idx].progress || 0) : 0;
   if (idx >= 0) S.history.splice(idx, 1);
   S.history.unshift({
     imdbID: movie.imdbID, Title: movie.Title, Year: movie.Year,
     Poster: movie.Poster, Type: movie.Type, imdbRating: movie.imdbRating,
-    progress: prevProgress || 30, ts: Date.now(),
+    ts: Date.now(),
   });
   S.history = S.history.slice(0, 12);
   Store.write('cs_cw', S.history);
@@ -324,13 +321,6 @@ function buildCard(movie, opts = {}) {
     </div>
   `;
   poster.appendChild(overlay);
-
-  if (cw) {
-    const prog = document.createElement('div');
-    prog.className = 'cb-cw-progress';
-    prog.innerHTML = `<div class="cb-cw-bar" style="width:${Math.min(movie.progress || 30, 100)}%"></div>`;
-    poster.appendChild(prog);
-  }
 
   card.appendChild(poster);
 
@@ -396,14 +386,7 @@ async function initHero() {
 
   resetTimer();
 
-  // Play / Info buttons inside hero
-  hero.querySelectorAll('.cb-slide-play').forEach(btn => {
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      const src = this.getAttribute('data-embed');
-      if (src) openPlayerFromEmbed(src);
-    });
-  });
+  // Info buttons inside hero
   hero.querySelectorAll('.cb-slide-info').forEach(btn => {
     btn.addEventListener('click', function (e) {
       e.preventDefault();
@@ -532,10 +515,10 @@ async function openModal(id, push = true) {
     const poster = m.Poster && m.Poster !== 'N/A' ? m.Poster : '';
     wrap.innerHTML = `
       <div class="modal-detail">
-        <div class="modal-detail-bg" ${poster ? `style="background-image:url('${poster}')"` : ''}></div>
+        <div class="modal-detail-bg" ${poster ? `style="background-image:url('${esc(poster)}')"` : ''}></div>
         <div class="modal-detail-content">
           <div class="modal-detail-poster">
-            ${poster ? `<img src="${poster}" alt="${esc(m.Title)}" />` : '<div class="modal-no-poster"><i class="bi bi-film"></i></div>'}
+            ${poster ? `<img src="${esc(poster)}" alt="${esc(m.Title)}" />` : '<div class="modal-no-poster"><i class="bi bi-film"></i></div>'}
           </div>
           <div class="modal-detail-info">
             <h2 class="modal-detail-title">${esc(m.Title)}</h2>
@@ -550,7 +533,8 @@ async function openModal(id, push = true) {
             ${m.Director && m.Director !== 'N/A' ? `<p class="modal-credit"><strong>Director:</strong> ${esc(m.Director)}</p>` : ''}
             ${m.Actors && m.Actors !== 'N/A' ? `<p class="modal-credit"><strong>Cast:</strong> ${esc(m.Actors)}</p>` : ''}
             <div class="modal-actions">
-              <button class="cb-btn cb-btn-play modal-play-btn" data-id="${esc(id)}"><i class="bi bi-play-fill"></i> Play Now</button>
+              <a class="cb-btn cb-btn-play" href="${trailerUrl(m)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-play-fill"></i> Trailer</a>
+              <a class="cb-btn cb-btn-ghost-sm" href="${whereUrl(m)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-tv"></i> Where to watch</a>
               <button class="cb-btn cb-btn-ghost-sm modal-wl-btn" data-wl="${esc(id)}">
                 <i class="bi bi-bookmark${inWL ? '-fill' : ''}"></i> ${inWL ? 'In My List' : 'Add to List'}
               </button>
@@ -560,10 +544,6 @@ async function openModal(id, push = true) {
       </div>
     `;
 
-    wrap.querySelector('.modal-play-btn')?.addEventListener('click', () => {
-      closePlayer();
-      openPlayer(id, m.Type === 'series');
-    });
     wrap.querySelector('.modal-wl-btn')?.addEventListener('click', async function () {
       const full = MovieCache.get(id) || await fetchMovie(id) || m;
       toggleWatchlist(full);
@@ -571,85 +551,18 @@ async function openModal(id, push = true) {
       this.innerHTML = `<i class="bi bi-bookmark${inWL2 ? '-fill' : ''}"></i> ${inWL2 ? 'In My List' : 'Add to List'}`;
     });
   }
-
-  // Close handlers
-  const closeModal = () => { bg.style.display = 'none'; document.body.style.overflow = ''; };
-  document.getElementById('cbPlayerModalClose')?.addEventListener('click', closeModal, { once: true });
-  document.getElementById('cbPlayerModalX')?.addEventListener('click', closeModal, { once: true });
 }
 
-// ── PLAYER ──────────────────────────────────────────────
-function openPlayer(id, isSeries = false) {
-  const bg = document.getElementById('cbPlayerModal');
-  const wrap = document.getElementById('cbModalWrap');
-  if (!bg || !wrap) return;
-
-  bg.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-
-  const embedUrl = (isSeries ? CFG.STREAM_TV : CFG.STREAM_MOVIE) + id;
-  wrap.innerHTML = `
-    <div style="position:relative;width:100%;padding-top:56.25%;background:#000;">
-      <div class="modal-loading" style="position:absolute;inset:0;z-index:2;" id="playerLoader">
-        <div class="spinner"></div><span>Loading player…</span>
-      </div>
-      <iframe
-        src="${embedUrl}"
-        style="position:absolute;inset:0;width:100%;height:100%;border:none;"
-        allow="autoplay; fullscreen; picture-in-picture"
-        title="Video Player"
-        id="cbModalPlayer"
-      ></iframe>
-    </div>
-  `;
-  document.getElementById('cbModalPlayer')?.addEventListener('load', () => {
-    document.getElementById('playerLoader')?.remove();
-  });
-
-  const closeModal = () => {
-    const iframe = document.getElementById('cbModalPlayer');
-    if (iframe) iframe.src = 'about:blank';
-    bg.style.display = 'none';
-    document.body.style.overflow = '';
-  };
-  document.getElementById('cbPlayerModalClose')?.addEventListener('click', closeModal, { once: true });
-  document.getElementById('cbPlayerModalX')?.addEventListener('click', closeModal, { once: true });
-}
-
-function openPlayerFromEmbed(src) {
-  const bg = document.getElementById('cbPlayerModal');
-  const wrap = document.getElementById('cbModalWrap');
-  if (!bg || !wrap) return;
-  bg.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-  wrap.innerHTML = `
-    <div style="position:relative;width:100%;padding-top:56.25%;background:#000;">
-      <iframe
-        src="${src}"
-        style="position:absolute;inset:0;width:100%;height:100%;border:none;"
-        allow="autoplay; fullscreen; picture-in-picture"
-        title="Video Player"
-        id="cbModalPlayer"
-      ></iframe>
-    </div>
-  `;
-  const closeModal = () => {
-    const iframe = document.getElementById('cbModalPlayer');
-    if (iframe) iframe.src = 'about:blank';
-    bg.style.display = 'none';
-    document.body.style.overflow = '';
-  };
-  document.getElementById('cbPlayerModalClose')?.addEventListener('click', closeModal, { once: true });
-  document.getElementById('cbPlayerModalX')?.addEventListener('click', closeModal, { once: true });
-}
-
+// ── MODAL CLOSE ─────────────────────────────────────────
 function closePlayer() {
   const bg = document.getElementById('cbPlayerModal');
-  const iframe = document.getElementById('cbModalPlayer');
-  if (iframe) iframe.src = 'about:blank';
   if (bg) bg.style.display = 'none';
   document.body.style.overflow = '';
 }
+
+// ── LEGAL LINKS ─────────────────────────────────────────
+const trailerUrl = m => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m.Title + ' ' + (m.Year || '') + ' official trailer');
+const whereUrl = m => 'https://www.justwatch.com/us/search?q=' + encodeURIComponent(m.Title);
 
 // ── SEARCH ──────────────────────────────────────────────
 function openSearch() {
@@ -849,6 +762,9 @@ function bootApp() {
     closeMobile();
     showWatchlistView();
   });
+
+  document.getElementById('cbPlayerModalClose')?.addEventListener('click', closePlayer);
+  document.getElementById('cbPlayerModalX')?.addEventListener('click', closePlayer);
 
   // Keyboard shortcuts
   document.addEventListener('keydown', e => {
