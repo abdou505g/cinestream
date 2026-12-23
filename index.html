@@ -4,8 +4,8 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0"/>
   <meta name="robots" content="index, follow"/>
-  <title>CineStream – 2026 Movies & TV Shows</title>
-  <meta name="description" content="Browse the latest movies and TV shows of 2026. Trailers and where to watch."/>
+  <title>CineStream – December 2026 Movies & TV Shows</title>
+  <meta name="description" content="Browse the latest movies and TV shows of December 2026. Free HD streaming guide."/>
   <meta name="theme-color" content="#dc2626"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -25,7 +25,8 @@
     .cb-mobile-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1999;opacity:0;pointer-events:none;transition:opacity .3s;}
     .cb-mobile-overlay.open{opacity:1;pointer-events:all;}
     .cb-dropdown-menu{display:none;}
-    .cb-dropdown:hover .cb-dropdown-menu{display:block;}
+    .cb-dropdown:hover .cb-dropdown-menu,
+    .cb-dropdown.open .cb-dropdown-menu{display:block;}
     .search-overlay{opacity:0;pointer-events:none;position:fixed;}
     .search-overlay.open{opacity:1;pointer-events:all;}
   </style>
@@ -67,10 +68,43 @@
 <!-- ═══ HEADER ═══ -->
 <header class="cb-header" id="cbHeader">
   <div class="cb-header-inner">
-    <a class="cb-logo" href="./" aria-label="CineStream home">
+    <a class="cb-logo" href="/" aria-label="CineStream home">
       <span class="cb-logo-text">CINE<span>STREAM</span></span>
     </a>
     <nav class="cb-nav" id="cbNav">
+      <a class="cb-nav-link active" href="/">Home</a>
+      <a class="cb-nav-link" href="/movies">Movies</a>
+      <a class="cb-nav-link" href="/tv-shows">TV Shows</a>
+      <div class="cb-dropdown">
+        <button class="cb-nav-link cb-dropdown-toggle" type="button">Genres <i class="bi bi-chevron-down"></i></button>
+        <div class="cb-dropdown-menu cb-dropdown-scroll">
+          <a class="cb-dropdown-item" href="/category/action">Action</a>
+          <a class="cb-dropdown-item" href="/category/adventure">Adventure</a>
+          <a class="cb-dropdown-item" href="/category/animation">Animation</a>
+          <a class="cb-dropdown-item" href="/category/comedy">Comedy</a>
+          <a class="cb-dropdown-item" href="/category/crime">Crime</a>
+          <a class="cb-dropdown-item" href="/category/documentary">Documentary</a>
+          <a class="cb-dropdown-item" href="/category/drama">Drama</a>
+          <a class="cb-dropdown-item" href="/category/family">Family</a>
+          <a class="cb-dropdown-item" href="/category/fantasy">Fantasy</a>
+          <a class="cb-dropdown-item" href="/category/horror">Horror</a>
+          <a class="cb-dropdown-item" href="/category/mystery">Mystery</a>
+          <a class="cb-dropdown-item" href="/category/romance">Romance</a>
+          <a class="cb-dropdown-item" href="/category/sci-fi">Sci-Fi</a>
+          <a class="cb-dropdown-item" href="/category/thriller">Thriller</a>
+          <a class="cb-dropdown-item" href="/category/western">Western</a>
+        </div>
+      </div>
+      <div class="cb-dropdown">
+        <button class="cb-nav-link cb-dropdown-toggle" type="button">Year <i class="bi bi-chevron-down"></i></button>
+        <div class="cb-dropdown-menu cb-dropdown-scroll">
+          <a class="cb-dropdown-item" href="/year/2026">2026</a>
+          <a class="cb-dropdown-item" href="/year/2025">2025</a>
+          <a class="cb-dropdown-item" href="/year/2024">2024</a>
+          <a class="cb-dropdown-item" href="/year/2023">2023</a>
+          <a class="cb-dropdown-item" href="/year/2022">2022</a>
+        </div>
+      </div>
       <a class="cb-nav-link" href="#" id="cbWatchlistNav"><i class="bi bi-bookmark"></i> My List</a>
     </nav>
     <div class="cb-header-actions">
@@ -86,51 +120,87 @@
 <!-- ═══ HERO SLIDER ═══ -->
 <section class="cb-hero" id="cbHero">
   <div class="cb-slides">
+    <!-- Slide 1: Avengers Doomsday -->
     <div class="cb-slide active">
-      <div class="cb-slide-bg" style="background-color:#14141c"></div>
+      <div class="cb-slide-bg" style="background-image:url('https://image.tmdb.org/t/p/w1280/z53D72EAOxGRqdr7KXXWp9dJiDe.jpg')"></div>
       <div class="cb-slide-gradient"></div>
       <div class="cb-slide-content">
-        <div class="cb-slide-badge"><i class="bi bi-film"></i> In theaters Dec 18</div>
+        <div class="cb-slide-badge"><i class="bi bi-fire"></i> December 2026</div>
         <h1 class="cb-slide-title">Avengers: Doomsday</h1>
-        <p class="cb-slide-desc">The Avengers return.</p>
+        <div class="cb-slide-meta">
+          <span class="cb-tag">Action</span><span class="cb-tag">Sci-Fi</span>
+          <span class="cb-slide-dot">·</span>
+          <span>2026</span>
+          <span class="cb-slide-dot">·</span>
+          <span><i class="bi bi-star-fill" style="color:#fbbf24"></i> 8.9</span>
+        </div>
+        <p class="cb-slide-desc">The Avengers assemble once more against the greatest threat the multiverse has ever faced.</p>
         <div class="cb-slide-actions">
-          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-key="Avengers: Doomsday|2026"><i class="bi bi-info-circle"></i> More Info</button>
+          <button class="cb-btn cb-btn-play cb-slide-play" data-embed="/embed/movie/tt21357150"><i class="bi bi-play-fill"></i> Play Now</button>
+          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-id="tt21357150"><i class="bi bi-info-circle"></i> More Info</button>
         </div>
       </div>
     </div>
+    <!-- Slide 2: Avatar Fire and Ash -->
     <div class="cb-slide">
-      <div class="cb-slide-bg" style="background-color:#14141c"></div>
+      <div class="cb-slide-bg" style="background-image:url('https://image.tmdb.org/t/p/w1280/wjcPbV53ovhlogVFYdmkTDBooqg.jpg')"></div>
       <div class="cb-slide-gradient"></div>
       <div class="cb-slide-content">
-        <div class="cb-slide-badge"><i class="bi bi-film"></i> In theaters Dec 18</div>
-        <h1 class="cb-slide-title">Dune: Part Three</h1>
-        <p class="cb-slide-desc">The next chapter of Paul Atreides.</p>
+        <div class="cb-slide-badge"><i class="bi bi-lightning-fill"></i> Now Streaming</div>
+        <h1 class="cb-slide-title">Avatar: Fire and Ash</h1>
+        <div class="cb-slide-meta">
+          <span class="cb-tag">Adventure</span><span class="cb-tag">Sci-Fi</span>
+          <span class="cb-slide-dot">·</span>
+          <span>2026</span>
+          <span class="cb-slide-dot">·</span>
+          <span><i class="bi bi-star-fill" style="color:#fbbf24"></i> 8.4</span>
+        </div>
+        <p class="cb-slide-desc">Jake Sully and Neytiri face the Ash People — a new Na'vi clan with a darker understanding of Pandora.</p>
         <div class="cb-slide-actions">
-          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-key="Dune: Part Three|2026"><i class="bi bi-info-circle"></i> More Info</button>
+          <button class="cb-btn cb-btn-play cb-slide-play" data-embed="/embed/movie/tt1757678"><i class="bi bi-play-fill"></i> Play Now</button>
+          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-id="tt1757678"><i class="bi bi-info-circle"></i> More Info</button>
         </div>
       </div>
     </div>
+    <!-- Slide 3: Stranger Things S5 -->
     <div class="cb-slide">
-      <div class="cb-slide-bg" style="background-color:#14141c"></div>
+      <div class="cb-slide-bg" style="background-image:url('https://image.tmdb.org/t/p/w1280/mY7SeH4HFFxW1hiI6cWuwCRKptN.jpg')"></div>
       <div class="cb-slide-gradient"></div>
       <div class="cb-slide-content">
-        <div class="cb-slide-badge"><i class="bi bi-film"></i> Now in theaters</div>
-        <h1 class="cb-slide-title">The Hunger Games: Sunrise on the Reaping</h1>
-        <p class="cb-slide-desc">A new chapter of The Hunger Games.</p>
+        <div class="cb-slide-badge"><i class="bi bi-tv"></i> Series · Final Season</div>
+        <h1 class="cb-slide-title">Stranger Things 5</h1>
+        <div class="cb-slide-meta">
+          <span class="cb-tag">Drama</span><span class="cb-tag">Sci-Fi</span>
+          <span class="cb-slide-dot">·</span>
+          <span>2026</span>
+          <span class="cb-slide-dot">·</span>
+          <span><i class="bi bi-star-fill" style="color:#fbbf24"></i> 9.1</span>
+        </div>
+        <p class="cb-slide-desc">The final chapter of the Hawkins saga — the party faces Vecna one last time.</p>
         <div class="cb-slide-actions">
-          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-key="The Hunger Games: Sunrise on the Reaping|2026"><i class="bi bi-info-circle"></i> More Info</button>
+          <button class="cb-btn cb-btn-play cb-slide-play" data-embed="/embed/tv/tt4574334"><i class="bi bi-play-fill"></i> Play Now</button>
+          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-id="tt4574334"><i class="bi bi-info-circle"></i> More Info</button>
         </div>
       </div>
     </div>
+    <!-- Slide 4: House of the Dragon S3 -->
     <div class="cb-slide">
-      <div class="cb-slide-bg" style="background-color:#14141c"></div>
+      <div class="cb-slide-bg" style="background-image:url('https://image.tmdb.org/t/p/w1280/ikcNOWB6Qo1ER1H1BJL6Vf0W22s.jpg')"></div>
       <div class="cb-slide-gradient"></div>
       <div class="cb-slide-content">
-        <div class="cb-slide-badge"><i class="bi bi-film"></i> Out Dec 23</div>
-        <h1 class="cb-slide-title">The Angry Birds Movie 3</h1>
-        <p class="cb-slide-desc">The birds are back for the holidays.</p>
+        <div class="cb-slide-badge"><i class="bi bi-film"></i> Season 3</div>
+        <h1 class="cb-slide-title">House of the Dragon</h1>
+        <div class="cb-slide-meta">
+          <span class="cb-tag">Fantasy</span><span class="cb-tag">Drama</span>
+          <span class="cb-slide-dot">·</span>
+          <span>2026</span>
+          <span class="cb-slide-dot">·</span>
+          <span><i class="bi bi-star-fill" style="color:#fbbf24"></i> 8.6</span>
+        </div>
+        <p class="cb-slide-desc">The Dance of the Dragons reaches its climax as the Targaryen civil war engulfs Westeros.</p>
         <div class="cb-slide-actions">
-          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-key="The Angry Birds Movie 3|2026"><i class="bi bi-info-circle"></i> More Info</button>
+          <button class="cb-btn cb-btn-play cb-slide-play" data-embed="/embed/tv/tt11737520"><i class="bi bi-play-fill"></i> Play Now</button>
+          <button class="cb-btn cb-btn-ghost-sm cb-slide-info" data-id="tt11737520"><i class="bi bi-info-circle"></i> More Info</button>
         </div>
       </div>
     </div>
@@ -149,10 +219,10 @@
 <!-- ═══ MAIN CONTENT ═══ -->
 <div class="cb-container">
 
-  <!-- Recently Viewed -->
+  <!-- Continue Watching -->
   <section class="cb-section cb-cw-section" id="cbContinueWatching" style="display:none">
     <div class="cb-section-header">
-      <h2 class="cb-section-title"><span class="cb-title-bar"></span> Recently Viewed</h2>
+      <h2 class="cb-section-title"><span class="cb-title-bar"></span> Continue Watching</h2>
       <button class="cb-btn cb-btn-ghost" id="cbCwClear" style="font-size:0.78rem"><i class="bi bi-x-lg"></i> Clear All</button>
     </div>
     <div class="cb-row" id="cbCwGrid"></div>
@@ -188,6 +258,7 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Popular Now</h2>
+      <a href="/movies" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="popularRow"></div>
   </section>
@@ -196,6 +267,7 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Latest Episodes</h2>
+      <a href="/tv-shows" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="latestEpisodesRow"></div>
   </section>
@@ -204,6 +276,7 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Latest TV Shows</h2>
+      <a href="/tv-shows" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="latestTVRow"></div>
   </section>
@@ -212,14 +285,25 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Top Rated</h2>
+      <a href="/movies" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="topRatedRow"></div>
   </section>
 
-  <!-- My Watchlist (hidden, shown when switching view) -->
+  <!-- Browse Section (for /movies, /tv-shows, /category/*, /year/*) -->
+  <section class="cb-section" id="browseSection" style="display:none">
+    <div class="cb-section-header">
+      <h2 class="cb-section-title"><span class="cb-title-bar"></span> <span id="browseTitle">Browse</span></h2>
+      <button class="cb-btn cb-btn-ghost" data-back-home style="font-size:0.82rem"><i class="bi bi-arrow-left"></i> Back</button>
+    </div>
+    <div id="browseContent"></div>
+  </section>
+
+  <!-- My Watchlist (shown when clicking "My List") -->
   <section class="cb-section" id="watchlistSection" style="display:none">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> My Watchlist</h2>
+      <button class="cb-btn cb-btn-ghost" data-back-home style="font-size:0.82rem"><i class="bi bi-arrow-left"></i> Back</button>
     </div>
     <div id="watchlistContent"></div>
   </section>
@@ -261,9 +345,21 @@
     <span id="cbMobileUserName">Guest</span>
   </div>
   <nav class="cb-mobile-nav">
+    <a class="cb-mobile-link" href="/"><i class="bi bi-house"></i> Home</a>
+    <a class="cb-mobile-link" href="/movies"><i class="bi bi-film"></i> Movies</a>
+    <a class="cb-mobile-link" href="/tv-shows"><i class="bi bi-tv"></i> TV Shows</a>
     <a class="cb-mobile-link" href="#" id="cbMobileWatchlist"><i class="bi bi-bookmark"></i> My Watchlist</a>
     <div class="cb-mobile-divider"></div>
+    <a class="cb-mobile-link" href="/category/action"><i class="bi bi-lightning"></i> Action</a>
+    <a class="cb-mobile-link" href="/category/drama"><i class="bi bi-heart"></i> Drama</a>
+    <a class="cb-mobile-link" href="/category/comedy"><i class="bi bi-emoji-smile"></i> Comedy</a>
+    <a class="cb-mobile-link" href="/category/sci-fi"><i class="bi bi-rocket"></i> Sci-Fi</a>
+    <a class="cb-mobile-link" href="/category/horror"><i class="bi bi-exclamation-octagon"></i> Horror</a>
+    <a class="cb-mobile-link" href="/category/thriller"><i class="bi bi-eye"></i> Thriller</a>
     <div class="cb-mobile-divider"></div>
+    <a class="cb-mobile-link" href="/year/2026"><i class="bi bi-calendar"></i> 2026</a>
+    <a class="cb-mobile-link" href="/year/2025"><i class="bi bi-calendar"></i> 2025</a>
+    <a class="cb-mobile-link" href="/year/2024"><i class="bi bi-calendar"></i> 2024</a>
   </nav>
 </div>
 <div class="cb-mobile-overlay" id="cbMobileOverlay"></div>
@@ -277,6 +373,10 @@
         <p class="cb-footer-tagline">Your personal streaming guide · December 2026</p>
       </div>
       <div class="cb-footer-links">
+        <a href="/movies">Movies</a>
+        <a href="/tv-shows">TV Shows</a>
+        <a href="/category/action">Action</a>
+        <a href="/category/drama">Drama</a>
       </div>
     </div>
     <div class="cb-footer-bottom">

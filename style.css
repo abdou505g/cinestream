@@ -678,7 +678,58 @@ img { display: block; }
 :focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 3px; border-radius: 4px; }
 .cb-btn-play:focus-visible, .cb-btn-ghost-sm:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .cb-card:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
+/* ═══ FALLBACK POSTER ═══ */
+.cb-card-poster img.is-fallback {
+  object-fit: contain;
+  background: #1c1c1c;
+  padding: 1.5rem;
+}
 
-/* Missing-poster placeholder, anchor offset under fixed header */
-.poster-fallback { aspect-ratio: 2/3; display: flex; align-items: center; justify-content: center; padding: 6px; text-align: center; font-size: 0.7rem; background: var(--bg3); color: var(--text3); overflow: hidden; }
-#watchlistSection { scroll-margin-top: 80px; }
+/* ═══ BROWSE VIEW ═══ */
+#browseSection .page-grid {
+  margin-top: 0.5rem;
+}
+
+/* ═══ BACK BUTTON ═══ */
+[data-back-home] {
+  transition: background 0.2s, color 0.2s;
+}
+[data-back-home]:hover {
+  background: var(--cb-accent);
+  color: #fff;
+  border-color: var(--cb-accent);
+}
+
+/* ═══ DROPDOWN (touch + hover) ═══ */
+.cb-dropdown.open .cb-dropdown-menu {
+  display: block;
+}
+
+/* ═══ IMPROVED EMPTY STATE ═══ */
+.empty-page {
+  padding: 3.5rem 1.5rem;
+}
+.empty-page i {
+  color: var(--text3);
+}
+
+/* ═══ MOBILE: better nav touch targets ═══ */
+@media (max-width: 768px) {
+  .cb-dropdown-menu {
+    position: static;
+    box-shadow: none;
+    background: var(--bg3);
+    border: none;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  .cb-dropdown.open .cb-dropdown-menu {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+}

@@ -1,7 +1,7 @@
 {
-  "name": "CineStream — Movies & Series 2026",
+  "name": "CineStream — Movies & Series December 2026",
   "short_name": "CineStream",
-  "description": "Your personal streaming guide for 2026 movies and TV shows.",
+  "description": "Your personal streaming guide for December 2026 movies and TV shows.",
   "id": "/cinestream/",
   "scope": "/cinestream/",
   "start_url": "/cinestream/",

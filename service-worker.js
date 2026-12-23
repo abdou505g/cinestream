@@ -1,6 +1,6 @@
-const CACHE = 'cinestream-v8';
-const API_CACHE = 'cinestream-api-v8';
-const IMG_CACHE = 'cinestream-img-v8';
+const CACHE = 'cinestream-v6';
+const API_CACHE = 'cinestream-api-v6';
+const IMG_CACHE = 'cinestream-img-v6';
 
 const STATIC = [
   './',

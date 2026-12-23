@@ -1,14 +1,16 @@
 'use strict';
 
 /* ════════════════════════════════════════════════════════════════
-   CineStream v4.1 – December 2026
-   Modern UI inspired by StreamIMDB – fully functional
+   CineStream v5.0 – December 2026
+   Modern UI · Working nav · Robust images · Same stream source
 ═══════════════════════════════════════════════════════════════ */
 
 // ── CONFIG ────────────────────────────────────────────────────
 const CFG = {
   OMDB_KEY: '4b251b1e',
   OMDB: 'https://www.omdbapi.com/',
+  STREAM_MOVIE: 'https://streamimdb.ru/embed/movie/',
+  STREAM_TV: 'https://streamimdb.ru/embed/tv/',
   HERO_MS: 7000,
   CACHE_TTL_MS: 48 * 60 * 60 * 1000,
   CACHE_MAX: 120,
@@ -18,28 +20,34 @@ const CFG = {
   FETCH_RETRIES: 2,
 };
 
-// ── December 2026 (Title|Year, resolved by OMDb) ──
-const MOVIES_2026 = [
-  "Avengers: Doomsday|2026",
-  "Dune: Part Three|2026",
-  "The Hunger Games: Sunrise on the Reaping|2026",
-  "Spider-Man: Brand New Day|2026",
-  "The Odyssey|2026",
-  "Toy Story 5|2026",
-  "The Angry Birds Movie 3|2026",
-  "Violent Night 2|2026",
-  "Michael|2026",
-  "The Super Mario Galaxy Movie|2026",
+// ── December 2026 MOVIES ─────────────────────────────────────
+const MOVIES_DEC_2026 = [
+  'tt21357150', // Avengers: Doomsday
+  'tt1757678',  // Avatar: Fire and Ash
+  'tt23903128', // The Mandalorian & Grogu
+  'tt29355505', // Toy Story 5
+  'tt28650488', // Super Mario Bros. Movie 2
+  'tt15337656', // Dune: Part Three
+  'tt22084616', // Spider-Man: Brand New Day
+  'tt14524292', // Shrek 5
+  'tt14806608', // Ice Age 6
+  'tt1262423',  // Wicked: For Good
+  'tt26443597', // Zootopia 2
+  'tt30217403', // Five Nights at Freddy's 2
 ];
-const SERIES_2026 = [
-  "Pride and Prejudice|2026",
-  "Only Murders in the Building|2021",
-  "The Lord of the Rings: The Rings of Power|2022",
-  "Frisco King|2026",
-  "Bad Monkey|2024",
-  "The Gilded Age|2022",
-  "Beast Games|2024",
-  "Dexter: Resurrection|2025",
+
+// ── December 2026 SERIES ─────────────────────────────────────
+const SERIES_DEC_2026 = [
+  'tt11198330', // The Boys (Season 5)
+  'tt4574334',  // Stranger Things (Season 5)
+  'tt11737520', // House of the Dragon (Season 3)
+  'tt14452776', // The Last of Us (Season 2)
+  'tt9253284',  // Severance (Season 2)
+  'tt21276558', // FROM
+  'tt10604324', // Daredevil: Born Again
+  'tt14164207', // Citadel
+  'tt6468322',  // The White Lotus
+  'tt15398776', // Tulsa King
 ];
 
 // ── VALIDATION ──────────────────────────────────────────────
@@ -51,6 +59,14 @@ function esc(s) {
   d.textContent = String(s);
   return d.innerHTML;
 }
+
+// ── FALLBACK IMAGE ──────────────────────────────────────────
+const FALLBACK_IMG = 'data:image/svg+xml;base64,' + btoa(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">' +
+  '<rect fill="#1c1c1c" width="300" height="450"/>' +
+  '<text x="150" y="230" fill="#555" font-family="Arial,sans-serif" font-size="22" text-anchor="middle">No Poster</text>' +
+  '</svg>'
+);
 
 // ── STORE ──────────────────────────────────────────────────
 const Store = (() => {
@@ -131,6 +147,7 @@ const S = {
   searchTimer: null,
   searchToken: 0,
   _inflight: {},
+  currentView: 'home',
 };
 
 // ── HELPERS ──────────────────────────────────────────────
@@ -163,19 +180,16 @@ const _searchCache = new Map();
 const SEARCH_CACHE_TTL = 5 * 60 * 1000;
 
 async function fetchMovie(id) {
-  const byTitle = typeof id === 'string' && id.includes('|');
-  if (!byTitle && !validId(id)) return null;
+  if (!validId(id)) return null;
   const cached = MovieCache.get(id);
   if (cached) return cached;
   if (S._inflight[id]) return S._inflight[id];
 
   const p = (async () => {
     try {
-      const [title, year] = id.split('|');
-      const query = byTitle ? '?t=' + encodeURIComponent(title) + '&y=' + year : '?i=' + id;
-      const r = await fetchWithRetry(CFG.OMDB + query + '&plot=full&apikey=' + CFG.OMDB_KEY);
+      const r = await fetchWithRetry(CFG.OMDB + '?i=' + id + '&plot=full&apikey=' + CFG.OMDB_KEY);
       const d = await r.json();
-      if (d.Response === 'True') { MovieCache.set(id, d); MovieCache.set(d.imdbID, d); return d; }
+      if (d.Response === 'True') { MovieCache.set(id, d); return d; }
       return null;
     } catch (e) {
       console.warn('[API] fetchMovie(' + id + '):', e.message);
@@ -258,17 +272,18 @@ function refreshWLBtns(id) {
 function addHistory(movie) {
   if (!movie?.imdbID) return;
   const idx = S.history.findIndex(m => m.imdbID === movie.imdbID);
+  const prevProgress = idx >= 0 ? (S.history[idx].progress || 0) : 0;
   if (idx >= 0) S.history.splice(idx, 1);
   S.history.unshift({
     imdbID: movie.imdbID, Title: movie.Title, Year: movie.Year,
     Poster: movie.Poster, Type: movie.Type, imdbRating: movie.imdbRating,
-    ts: Date.now(),
+    progress: prevProgress || 30, ts: Date.now(),
   });
   S.history = S.history.slice(0, 12);
   Store.write('cs_cw', S.history);
 }
 
-// ── CARD (StreamIMDB style) ──────────────────────────────
+// ── CARD ─────────────────────────────────────────────────
 function buildCard(movie, opts = {}) {
   const { cw = false, openFn = null } = opts;
   const card = document.createElement('div');
@@ -284,12 +299,16 @@ function buildCard(movie, opts = {}) {
   const img = document.createElement('img');
   img.alt = movie.Title || '';
   img.loading = 'lazy';
-  img.src = movie.Poster && movie.Poster !== 'N/A' ? movie.Poster : '';
+  img.src = movie.Poster && movie.Poster !== 'N/A' ? movie.Poster : FALLBACK_IMG;
   img.onload = () => img.classList.add('loaded');
-  img.onerror = () => { img.style.display = 'none'; };
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = FALLBACK_IMG;
+    img.classList.add('loaded', 'is-fallback');
+  };
   poster.appendChild(img);
 
-  // Rating badge always visible
+  // Rating badge
   if (movie.imdbRating && movie.imdbRating !== 'N/A') {
     const badge = document.createElement('div');
     badge.className = 'cb-card-rating';
@@ -305,6 +324,7 @@ function buildCard(movie, opts = {}) {
     poster.appendChild(typeBadge);
   }
 
+  // Overlay
   const overlay = document.createElement('div');
   overlay.className = 'cb-card-overlay';
   overlay.innerHTML = `
@@ -318,6 +338,13 @@ function buildCard(movie, opts = {}) {
     </div>
   `;
   poster.appendChild(overlay);
+
+  if (cw) {
+    const prog = document.createElement('div');
+    prog.className = 'cb-cw-progress';
+    prog.innerHTML = `<div class="cb-cw-bar" style="width:${Math.min(movie.progress || 30, 100)}%"></div>`;
+    poster.appendChild(prog);
+  }
 
   card.appendChild(poster);
 
@@ -351,7 +378,7 @@ function buildSkel() {
 }
 
 // ── HERO SLIDER ───────────────────────────────────────────
-async function initHero() {
+function initHero() {
   const hero = document.getElementById('cbHero');
   if (!hero) return;
   const slides = hero.querySelectorAll('.cb-slide');
@@ -368,6 +395,22 @@ async function initHero() {
   function prev() { show((current - 1 + slides.length) % slides.length); }
   function resetTimer() { clearInterval(timer); if (slides.length > 1) timer = setInterval(next, CFG.HERO_MS); }
 
+  // Validate hero background images — fallback to gradient if broken
+  slides.forEach(slide => {
+    const bg = slide.querySelector('.cb-slide-bg');
+    if (!bg) return;
+    const bgImage = bg.style.backgroundImage || '';
+    const m = bgImage.match(/url\(['"]?([^'")]+)['"]?\)/);
+    if (m) {
+      const img = new Image();
+      img.onerror = () => {
+        bg.style.backgroundImage =
+          'linear-gradient(135deg, #1a0505 0%, #2a1a1a 50%, #0a0a0a 100%)';
+      };
+      img.src = m[1];
+    }
+  });
+
   document.getElementById('cbSliderPrev')?.addEventListener('click', () => { prev(); resetTimer(); });
   document.getElementById('cbSliderNext')?.addEventListener('click', () => { next(); resetTimer(); });
   dots.forEach(d => d.addEventListener('click', function () { show(parseInt(this.dataset.idx) || 0); resetTimer(); }));
@@ -383,19 +426,18 @@ async function initHero() {
 
   resetTimer();
 
-  // Hero backgrounds from OMDb posters
-  hero.querySelectorAll('.cb-slide-info').forEach(async btn => {
-    const m = await fetchMovie(btn.dataset.key);
-    if (m?.Poster && m.Poster !== 'N/A') {
-      btn.closest('.cb-slide').querySelector('.cb-slide-bg').style.backgroundImage = 'url("' + m.Poster + '")';
-    }
+  hero.querySelectorAll('.cb-slide-play').forEach(btn => {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      const src = this.getAttribute('data-embed');
+      if (src) openPlayerFromEmbed(src);
+    });
   });
-
-  // Info buttons inside hero
   hero.querySelectorAll('.cb-slide-info').forEach(btn => {
     btn.addEventListener('click', function (e) {
       e.preventDefault();
-      fetchMovie(this.dataset.key).then(m => m ? openModal(m.imdbID) : toast('Could not load title.'));
+      const id = this.getAttribute('data-id');
+      if (id) openModal(id);
     });
   });
 }
@@ -420,7 +462,7 @@ async function populateRow(containerId, ids, options = {}) {
 async function renderTop10() {
   const container = document.getElementById('cbTop10');
   if (!container) return;
-  const ids = MOVIES_2026.slice(0, 10);
+  const ids = MOVIES_DEC_2026.slice(0, 10);
   const movies = await fetchBatch(ids);
   container.innerHTML = '';
   movies.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value).forEach((m, i) => {
@@ -428,21 +470,15 @@ async function renderTop10() {
     item.className = 'cb-top10-item';
     item.href = '#';
     item.setAttribute('aria-label', m.Title);
+    const poster = m.Poster && m.Poster !== 'N/A' ? m.Poster : FALLBACK_IMG;
     item.innerHTML = `
       <span class="cb-top10-number">${i + 1}</span>
       <div class="cb-top10-poster">
-        <img src="${m.Poster !== 'N/A' ? esc(m.Poster) : ''}" alt="${esc(m.Title)}" width="120" height="180" loading="lazy">
+        <img src="${esc(poster)}" alt="${esc(m.Title)}" width="120" height="180" loading="lazy"
+             onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
         <div class="cb-top10-poster-overlay"><i class="bi bi-play-fill"></i></div>
       </div>
     `;
-    const img = item.querySelector('img');
-    const noPoster = () => {
-      const ph = document.createElement('div');
-      ph.className = 'poster-fallback';
-      ph.textContent = m.Title;
-      img.replaceWith(ph);
-    };
-    if (!m.Poster || m.Poster === 'N/A') noPoster(); else img.onerror = noPoster;
     item.addEventListener('click', e => { e.preventDefault(); openModal(m.imdbID); });
     container.appendChild(item);
   });
@@ -468,8 +504,7 @@ function renderContinueWatching() {
   const section = document.getElementById('cbContinueWatching');
   const grid = document.getElementById('cbCwGrid');
   if (!section || !grid) return;
-  const inList = document.getElementById('watchlistSection')?.style.display !== 'none';
-  if (!S.history.length || inList) { section.style.display = 'none'; return; }
+  if (!S.history.length) { section.style.display = 'none'; return; }
   section.style.display = '';
   grid.innerHTML = '';
   S.history.slice(0, 8).forEach(m => grid.appendChild(buildCard(m, { cw: true })));
@@ -495,8 +530,66 @@ function refreshWatchlistView() {
   c.appendChild(g);
 }
 
+// ── VIEW SWITCHING ────────────────────────────────────────
+function returnToHome() {
+  S.currentView = 'home';
+  const sections = document.querySelectorAll('.cb-container > .cb-section');
+  sections.forEach(s => {
+    if (s.id === 'browseSection' || s.id === 'watchlistSection') {
+      s.style.display = 'none';
+    } else {
+      s.style.removeProperty('display');
+    }
+  });
+  renderContinueWatching();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showWatchlistView() {
+  S.currentView = 'watchlist';
+  const wlSection = document.getElementById('watchlistSection');
+  if (!wlSection) return;
+  const sections = document.querySelectorAll('.cb-container > .cb-section');
+  sections.forEach(s => { s.style.display = s === wlSection ? '' : 'none'; });
+  refreshWatchlistView();
+  wlSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function showBrowse(title, ids, filterFn = null) {
+  const browse = document.getElementById('browseSection');
+  if (!browse) return;
+  S.currentView = 'browse';
+  const sections = document.querySelectorAll('.cb-container > .cb-section');
+  sections.forEach(s => { s.style.display = s === browse ? '' : 'none'; });
+
+  document.getElementById('browseTitle').textContent = title;
+  const content = document.getElementById('browseContent');
+  content.innerHTML = '';
+  for (let i = 0; i < Math.min(ids.length, 6); i++) content.appendChild(buildSkel());
+
+  const results = await fetchBatch(ids);
+  content.innerHTML = '';
+  const valid = results.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+  const filtered = filterFn ? valid.filter(filterFn) : valid;
+
+  if (!filtered.length) {
+    content.innerHTML = `
+      <div class="empty-page">
+        <i class="bi bi-collection" style="font-size:3rem;opacity:0.25;display:block;margin-bottom:1rem;"></i>
+        <h3 style="font-size:1rem;margin-bottom:0.5rem;">No titles found</h3>
+        <p style="color:var(--text3);font-size:0.85rem;">Try a different category or year.</p>
+      </div>`;
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'page-grid';
+  filtered.forEach(m => grid.appendChild(buildCard(m)));
+  content.appendChild(grid);
+  browse.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 // ── MODAL ────────────────────────────────────────────────
-async function openModal(id, push = true) {
+async function openModal(id) {
   if (!validId(id)) return;
 
   const bg = document.getElementById('cbPlayerModal');
@@ -506,8 +599,7 @@ async function openModal(id, push = true) {
   bg.style.display = 'flex';
   document.body.style.overflow = 'hidden';
 
-  // Show loading state
-  const wrap = modal.querySelector('#cbModalWrap');
+  const wrap = document.getElementById('cbModalWrap');
   if (wrap) {
     wrap.innerHTML = '<div class="modal-loading"><div class="spinner"></div><span>Loading…</span></div>';
   }
@@ -515,8 +607,7 @@ async function openModal(id, push = true) {
   const m = MovieCache.get(id) || await fetchMovie(id);
   if (!m) {
     toast('Could not load title.');
-    bg.style.display = 'none';
-    document.body.style.overflow = '';
+    closePlayer();
     return;
   }
 
@@ -526,12 +617,14 @@ async function openModal(id, push = true) {
   if (wrap) {
     const inWL = isWL(id);
     const poster = m.Poster && m.Poster !== 'N/A' ? m.Poster : '';
+    const posterSrc = poster || FALLBACK_IMG;
     wrap.innerHTML = `
       <div class="modal-detail">
-        <div class="modal-detail-bg" ${poster ? `style="background-image:url('${esc(poster)}')"` : ''}></div>
+        <div class="modal-detail-bg" ${poster ? `style="background-image:url('${poster}')"` : ''}></div>
         <div class="modal-detail-content">
           <div class="modal-detail-poster">
-            ${poster ? `<img src="${esc(poster)}" alt="${esc(m.Title)}" />` : '<div class="modal-no-poster"><i class="bi bi-film"></i></div>'}
+            <img src="${esc(posterSrc)}" alt="${esc(m.Title)}"
+                 onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" />
           </div>
           <div class="modal-detail-info">
             <h2 class="modal-detail-title">${esc(m.Title)}</h2>
@@ -546,8 +639,7 @@ async function openModal(id, push = true) {
             ${m.Director && m.Director !== 'N/A' ? `<p class="modal-credit"><strong>Director:</strong> ${esc(m.Director)}</p>` : ''}
             ${m.Actors && m.Actors !== 'N/A' ? `<p class="modal-credit"><strong>Cast:</strong> ${esc(m.Actors)}</p>` : ''}
             <div class="modal-actions">
-              <a class="cb-btn cb-btn-play" href="${trailerUrl(m)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-play-fill"></i> Trailer</a>
-              <a class="cb-btn cb-btn-ghost-sm" href="${whereUrl(m)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-tv"></i> Where to watch</a>
+              <button class="cb-btn cb-btn-play modal-play-btn" data-id="${esc(id)}"><i class="bi bi-play-fill"></i> Play Now</button>
               <button class="cb-btn cb-btn-ghost-sm modal-wl-btn" data-wl="${esc(id)}">
                 <i class="bi bi-bookmark${inWL ? '-fill' : ''}"></i> ${inWL ? 'In My List' : 'Add to List'}
               </button>
@@ -557,6 +649,10 @@ async function openModal(id, push = true) {
       </div>
     `;
 
+    wrap.querySelector('.modal-play-btn')?.addEventListener('click', () => {
+      closePlayer();
+      openPlayer(id, m.Type === 'series');
+    });
     wrap.querySelector('.modal-wl-btn')?.addEventListener('click', async function () {
       const full = MovieCache.get(id) || await fetchMovie(id) || m;
       toggleWatchlist(full);
@@ -566,16 +662,61 @@ async function openModal(id, push = true) {
   }
 }
 
-// ── MODAL CLOSE ─────────────────────────────────────────
+// ── PLAYER ──────────────────────────────────────────────
+function openPlayer(id, isSeries = false) {
+  const bg = document.getElementById('cbPlayerModal');
+  const wrap = document.getElementById('cbModalWrap');
+  if (!bg || !wrap) return;
+
+  bg.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+
+  const embedUrl = (isSeries ? CFG.STREAM_TV : CFG.STREAM_MOVIE) + id;
+  wrap.innerHTML = `
+    <div style="position:relative;width:100%;padding-top:56.25%;background:#000;">
+      <div class="modal-loading" style="position:absolute;inset:0;z-index:2;" id="playerLoader">
+        <div class="spinner"></div><span>Loading player…</span>
+      </div>
+      <iframe
+        src="${embedUrl}"
+        style="position:absolute;inset:0;width:100%;height:100%;border:none;"
+        allow="autoplay; fullscreen; picture-in-picture"
+        title="Video Player"
+        id="cbModalPlayer"
+      ></iframe>
+    </div>
+  `;
+  document.getElementById('cbModalPlayer')?.addEventListener('load', () => {
+    document.getElementById('playerLoader')?.remove();
+  });
+}
+
+function openPlayerFromEmbed(src) {
+  const bg = document.getElementById('cbPlayerModal');
+  const wrap = document.getElementById('cbModalWrap');
+  if (!bg || !wrap) return;
+  bg.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  wrap.innerHTML = `
+    <div style="position:relative;width:100%;padding-top:56.25%;background:#000;">
+      <iframe
+        src="${src}"
+        style="position:absolute;inset:0;width:100%;height:100%;border:none;"
+        allow="autoplay; fullscreen; picture-in-picture"
+        title="Video Player"
+        id="cbModalPlayer"
+      ></iframe>
+    </div>
+  `;
+}
+
 function closePlayer() {
   const bg = document.getElementById('cbPlayerModal');
+  const iframe = document.getElementById('cbModalPlayer');
+  if (iframe) iframe.src = 'about:blank';
   if (bg) bg.style.display = 'none';
   document.body.style.overflow = '';
 }
-
-// ── LEGAL LINKS ─────────────────────────────────────────
-const trailerUrl = m => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(m.Title + ' ' + (m.Year || '') + ' official trailer');
-const whereUrl = m => 'https://www.justwatch.com/us/search?q=' + encodeURIComponent(m.Title);
 
 // ── SEARCH ──────────────────────────────────────────────
 function openSearch() {
@@ -659,8 +800,7 @@ function setupAuthUI() {
   document.getElementById('btnGuest')?.addEventListener('click', () => {
     S.user = { ...CFG.DEMO_USER };
     Store.write('cs_user', S.user);
-    const authEl = document.getElementById('authScreen');
-    if (authEl) authEl.style.display = 'none';
+    document.getElementById('authScreen').style.display = 'none';
     bootApp();
   });
 
@@ -675,8 +815,7 @@ function setupAuthUI() {
       const user = LocalAuth.login(email, pass);
       S.user = user;
       Store.write('cs_user', user);
-      const authEl = document.getElementById('authScreen');
-      if (authEl) authEl.style.display = 'none';
+      document.getElementById('authScreen').style.display = 'none';
       bootApp();
     } catch (e) {
       if (e.message === 'not-found') {
@@ -686,8 +825,7 @@ function setupAuthUI() {
           S.user = { uid: btoa(email), name, email, photo: '' };
           Store.write('cs_user', S.user);
           toast('✅ Welcome to CineStream, ' + name + '!');
-          const authEl = document.getElementById('authScreen');
-          if (authEl) authEl.style.display = 'none';
+          document.getElementById('authScreen').style.display = 'none';
           bootApp();
         } catch (e2) {
           showErr('Error creating account. Please try again.');
@@ -702,37 +840,99 @@ function setupAuthUI() {
   document.getElementById('authPassword')?.addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
 }
 
+// ── MOBILE PANEL ──────────────────────────────────────────
+function closeMobilePanel() {
+  document.getElementById('cbMobilePanel')?.classList.remove('open');
+  document.getElementById('cbMobileOverlay')?.classList.remove('open');
+  document.getElementById('cbMobilePanel')?.setAttribute('aria-hidden', 'true');
+}
+
 // ── BOOT ──────────────────────────────────────────────────
 function bootApp() {
   if (S.appBooted) return;
   S.appBooted = true;
 
-  const authEl = document.getElementById('authScreen');
-  const appEl  = document.getElementById('app');
-  if (authEl) authEl.style.display = 'none';
-  if (appEl)  appEl.style.display  = 'block';
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
 
-  // Update user display
   if (S.user?.name) {
     const nameEl = document.getElementById('cbMobileUserName');
     if (nameEl) nameEl.textContent = S.user.name;
-    const avatar = document.getElementById('cbUserAvatar');
-    if (avatar) avatar.title = S.user.name;
   }
 
   // Init sections
   initHero();
   renderTop10();
-  populateRow('trendingMoviesRow', MOVIES_2026.slice(0, 8));
-  populateRow('trendingSeriesRow', SERIES_2026.slice(0, 8));
-  populateRow('popularRow', [...MOVIES_2026].reverse().slice(0, 8));
-  populateRow('latestEpisodesRow', SERIES_2026.slice(0, 8));
-  populateRow('latestTVRow', SERIES_2026.slice(0, 8));
-  populateRow('topRatedRow', MOVIES_2026.slice(0, 8));
+  populateRow('trendingMoviesRow', MOVIES_DEC_2026.slice(0, 8));
+  populateRow('trendingSeriesRow', SERIES_DEC_2026.slice(0, 8));
+  populateRow('popularRow', [...MOVIES_DEC_2026].reverse().slice(0, 8));
+  populateRow('latestEpisodesRow', SERIES_DEC_2026.slice(0, 8));
+  populateRow('latestTVRow', SERIES_DEC_2026.slice(0, 8));
+  populateRow('topRatedRow', MOVIES_DEC_2026.slice(0, 8));
   initTabs();
   renderContinueWatching();
 
-  // ── Event listeners ──
+  // ── MODAL CLOSE (attached ONCE — no leaks) ──
+  document.getElementById('cbPlayerModalClose')?.addEventListener('click', closePlayer);
+  document.getElementById('cbPlayerModalX')?.addEventListener('click', closePlayer);
+
+  // ── NAVIGATION INTERCEPTOR (in-app routing) ──
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('//')) return;
+    if (!href.startsWith('/')) return;
+
+    e.preventDefault();
+    closeMobilePanel();
+    document.querySelectorAll('.cb-dropdown.open').forEach(d => d.classList.remove('open'));
+
+    if (href === '/' || href === '') {
+      returnToHome();
+    } else if (href === '/movies') {
+      showBrowse('Movies', MOVIES_DEC_2026);
+    } else if (href === '/tv-shows') {
+      showBrowse('TV Shows', SERIES_DEC_2026);
+    } else if (href.startsWith('/category/')) {
+      const cat = href.replace('/category/', '');
+      showBrowse(
+        cat.charAt(0).toUpperCase() + cat.slice(1),
+        [...MOVIES_DEC_2026, ...SERIES_DEC_2026],
+        m => m.Genre && m.Genre.toLowerCase().split(', ').some(g => g === cat.toLowerCase())
+      );
+    } else if (href.startsWith('/year/')) {
+      const year = href.replace('/year/', '');
+      showBrowse(year, [...MOVIES_DEC_2026, ...SERIES_DEC_2026],
+        m => String(m.Year || '').includes(year));
+    }
+  });
+
+  // ── BACK BUTTONS ──
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-back-home]')) {
+      e.preventDefault();
+      returnToHome();
+    }
+  });
+
+  // ── DROPDOWN TOGGLE (touch-friendly) ──
+  document.querySelectorAll('.cb-dropdown-toggle').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      const dd = btn.closest('.cb-dropdown');
+      const wasOpen = dd.classList.contains('open');
+      document.querySelectorAll('.cb-dropdown.open').forEach(d => d.classList.remove('open'));
+      if (!wasOpen) dd.classList.add('open');
+    });
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.cb-dropdown')) {
+      document.querySelectorAll('.cb-dropdown.open').forEach(d => d.classList.remove('open'));
+    }
+  });
+
+  // ── SEARCH ──
   document.getElementById('cbSearchToggle')?.addEventListener('click', openSearch);
   document.getElementById('searchCancel')?.addEventListener('click', closeSearch);
   document.getElementById('searchInput')?.addEventListener('input', function () {
@@ -741,111 +941,68 @@ function bootApp() {
     S.searchTimer = setTimeout(() => doSearch(q), 400);
   });
 
+  // ── MOBILE MENU ──
   document.getElementById('cbHamburger')?.addEventListener('click', () => {
     document.getElementById('cbMobilePanel')?.classList.add('open');
     document.getElementById('cbMobileOverlay')?.classList.add('open');
     document.getElementById('cbMobilePanel')?.setAttribute('aria-hidden', 'false');
   });
-  const closeMobile = () => {
-    document.getElementById('cbMobilePanel')?.classList.remove('open');
-    document.getElementById('cbMobileOverlay')?.classList.remove('open');
-    document.getElementById('cbMobilePanel')?.setAttribute('aria-hidden', 'true');
-  };
-  document.getElementById('cbMobileClose')?.addEventListener('click', closeMobile);
-  document.getElementById('cbMobileOverlay')?.addEventListener('click', closeMobile);
+  document.getElementById('cbMobileClose')?.addEventListener('click', closeMobilePanel);
+  document.getElementById('cbMobileOverlay')?.addEventListener('click', closeMobilePanel);
 
+  // ── WATCHLIST ──
   document.getElementById('cbCwClear')?.addEventListener('click', () => {
     S.history = [];
     Store.write('cs_cw', []);
     renderContinueWatching();
     toast('Watch history cleared');
   });
-
-  document.getElementById('cbBackTop')?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  // Watchlist nav
   document.getElementById('cbWatchlistNav')?.addEventListener('click', e => {
     e.preventDefault();
     showWatchlistView();
   });
   document.getElementById('cbMobileWatchlist')?.addEventListener('click', e => {
     e.preventDefault();
-    closeMobile();
+    closeMobilePanel();
     showWatchlistView();
   });
 
-  document.getElementById('cbPlayerModalClose')?.addEventListener('click', closePlayer);
-  document.getElementById('cbPlayerModalX')?.addEventListener('click', closePlayer);
+  // ── BACK TO TOP ──
+  document.getElementById('cbBackTop')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
-  // Keyboard shortcuts
+  // ── KEYBOARD SHORTCUTS ──
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (document.getElementById('cbPlayerModal')?.style.display === 'flex') closePlayer();
       else if (document.getElementById('searchOverlay')?.classList.contains('open')) closeSearch();
-      else if (document.getElementById('cbMobilePanel')?.classList.contains('open')) closeMobile();
+      else if (document.getElementById('cbMobilePanel')?.classList.contains('open')) closeMobilePanel();
     }
     if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
   });
 
-  // Header scroll
+  // ── HEADER SCROLL ──
   window.addEventListener('scroll', () => {
     document.getElementById('cbHeader')?.classList.toggle('scrolled', window.scrollY > 50);
   }, { passive: true });
 
-  // Service worker
+  // ── SERVICE WORKER ──
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./service-worker.js')
       .then(r => console.log('[SW] registered', r.scope))
       .catch(e => console.warn('[SW] failed:', e.message));
   }
 
-  // PWA install
+  // ── PWA INSTALL ──
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     S.installEvt = e;
   });
 }
 
-// ── WATCHLIST VIEW ────────────────────────────────────────
-function showWatchlistView() {
-  // Scroll to watchlist section
-  const main = document.querySelector('.cb-container');
-  const wlSection = document.getElementById('watchlistSection');
-  if (!wlSection) return;
-
-  // Hide all sections, show watchlist
-  const sections = document.querySelectorAll('.cb-container > .cb-section');
-  sections.forEach(s => { if (s !== wlSection) s.style.display = 'none'; });
-  wlSection.style.display = '';
-  refreshWatchlistView();
-  wlSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-  // Add back button functionality
-  if (!document.getElementById('wlBackBtn')) {
-    const header = wlSection.querySelector('.cb-section-header');
-    if (header) {
-      const backBtn = document.createElement('button');
-      backBtn.id = 'wlBackBtn';
-      backBtn.className = 'cb-btn cb-btn-ghost';
-      backBtn.innerHTML = '<i class="bi bi-arrow-left"></i> Back';
-      backBtn.style.fontSize = '0.85rem';
-      backBtn.addEventListener('click', () => {
-        sections.forEach(s => { s.style.removeProperty('display'); });
-        wlSection.style.display = 'none';
-        backBtn.remove();
-        renderContinueWatching();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-      header.prepend(backBtn);
-    }
-  }
-}
-
 // ── ENTRY ─────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  // Toast container
   const toasts = document.createElement('div');
   toasts.id = 'toasts';
   toasts.style.cssText = 'position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;';
@@ -858,8 +1015,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  // Show auth screen
-  const authEl = document.getElementById('authScreen');
-  if (authEl) authEl.style.display = 'flex';
+  document.getElementById('authScreen').style.display = 'flex';
   setupAuthUI();
 });
