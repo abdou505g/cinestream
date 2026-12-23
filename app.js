@@ -1,7 +1,7 @@
 'use strict';
 
 /* ════════════════════════════════════════════════════════════════
-   CineStream v4.0 – May 2026
+   CineStream v4.1 – December 2026
    Modern UI inspired by StreamIMDB – fully functional
 ═══════════════════════════════════════════════════════════════ */
 
@@ -14,38 +14,32 @@ const CFG = {
   CACHE_MAX: 120,
   BATCH_SIZE: 3,
   DEMO_USER: { uid: 'guest', name: 'Guest', email: 'guest@cinestream.app', photo: '' },
-  STORE_VER: 3,
+  STORE_VER: 4,
   FETCH_RETRIES: 2,
 };
 
-// ── May 2026 MOVIES ──────────────────────────────────────────
+// ── December 2026 (Title|Year, resolved by OMDb) ──
 const MOVIES_2026 = [
-  'tt9603212',  // Mission: Impossible – The Final Reckoning
-  'tt32141377', // The Punisher: One Last Kill
-  'tt11271086', // Jurassic World: Rebirth
-  'tt6263850',  // Superman (2025)
-  'tt8239946',  // F1 (2025)
-  'tt1684562',  // Ballerina (John Wick spinoff)
-  'tt8093700',  // The Running Man
-  'tt12525922', // Final Destination: Bloodlines
-  'tt1314481',  // The Devil Wears Prada 2
-  'tt5765844',  // Project Hail Mary
-  'tt1007757',  // Swapped
-  'tt21692408', // My Dearest Assassin
+  "Avengers: Doomsday|2026",
+  "Dune: Part Three|2026",
+  "The Hunger Games: Sunrise on the Reaping|2026",
+  "Spider-Man: Brand New Day|2026",
+  "The Odyssey|2026",
+  "Toy Story 5|2026",
+  "The Angry Birds Movie 3|2026",
+  "Violent Night 2|2026",
+  "Michael|2026",
+  "The Super Mario Galaxy Movie|2026",
 ];
-
-// ── May 2026 SERIES ──────────────────────────────────────────
 const SERIES_2026 = [
-  'tt11198330', // The Boys (Season 5)
-  'tt4574334',  // Stranger Things (Season 5)
-  'tt14452776', // The Last of Us (Season 2)
-  'tt11737520', // House of the Dragon (Season 3)
-  'tt9253284',  // Severance (Season 2)
-  'tt21276558', // FROM
-  'tt10604324', // Daredevil: Born Again
-  'tt14164207', // Citadel
-  'tt6468322',  // The White Lotus
-  'tt15398776', // Tulsa King
+  "Pride and Prejudice|2026",
+  "Only Murders in the Building|2021",
+  "The Lord of the Rings: The Rings of Power|2022",
+  "Frisco King|2026",
+  "Bad Monkey|2024",
+  "The Gilded Age|2022",
+  "Beast Games|2024",
+  "Dexter: Resurrection|2025",
 ];
 
 // ── VALIDATION ──────────────────────────────────────────────
@@ -169,16 +163,19 @@ const _searchCache = new Map();
 const SEARCH_CACHE_TTL = 5 * 60 * 1000;
 
 async function fetchMovie(id) {
-  if (!validId(id)) return null;
+  const byTitle = typeof id === 'string' && id.includes('|');
+  if (!byTitle && !validId(id)) return null;
   const cached = MovieCache.get(id);
   if (cached) return cached;
   if (S._inflight[id]) return S._inflight[id];
 
   const p = (async () => {
     try {
-      const r = await fetchWithRetry(CFG.OMDB + '?i=' + id + '&plot=full&apikey=' + CFG.OMDB_KEY);
+      const [title, year] = id.split('|');
+      const query = byTitle ? '?t=' + encodeURIComponent(title) + '&y=' + year : '?i=' + id;
+      const r = await fetchWithRetry(CFG.OMDB + query + '&plot=full&apikey=' + CFG.OMDB_KEY);
       const d = await r.json();
-      if (d.Response === 'True') { MovieCache.set(id, d); return d; }
+      if (d.Response === 'True') { MovieCache.set(id, d); MovieCache.set(d.imdbID, d); return d; }
       return null;
     } catch (e) {
       console.warn('[API] fetchMovie(' + id + '):', e.message);
@@ -386,12 +383,19 @@ async function initHero() {
 
   resetTimer();
 
+  // Hero backgrounds from OMDb posters
+  hero.querySelectorAll('.cb-slide-info').forEach(async btn => {
+    const m = await fetchMovie(btn.dataset.key);
+    if (m?.Poster && m.Poster !== 'N/A') {
+      btn.closest('.cb-slide').querySelector('.cb-slide-bg').style.backgroundImage = 'url("' + m.Poster + '")';
+    }
+  });
+
   // Info buttons inside hero
   hero.querySelectorAll('.cb-slide-info').forEach(btn => {
     btn.addEventListener('click', function (e) {
       e.preventDefault();
-      const id = this.getAttribute('data-id');
-      if (id) openModal(id);
+      fetchMovie(this.dataset.key).then(m => m ? openModal(m.imdbID) : toast('Could not load title.'));
     });
   });
 }
