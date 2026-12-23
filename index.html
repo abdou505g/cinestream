@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"/>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
-  <link rel="stylesheet" href="style.css?v=4"/>
+  <link rel="stylesheet" href="style.css?v=5"/>
   <style>
     body{margin:0;background:#0a0a0a;color:#fff;font-family:'Inter',sans-serif;}
     #authScreen{display:none;}
@@ -67,38 +67,10 @@
 <!-- ═══ HEADER ═══ -->
 <header class="cb-header" id="cbHeader">
   <div class="cb-header-inner">
-    <a class="cb-logo" href="/" aria-label="CineStream home">
+    <a class="cb-logo" href="./" aria-label="CineStream home">
       <span class="cb-logo-text">CINE<span>STREAM</span></span>
     </a>
     <nav class="cb-nav" id="cbNav">
-      <a class="cb-nav-link active" href="/">Home</a>
-      <a class="cb-nav-link" href="/movies">Movies</a>
-      <a class="cb-nav-link" href="/tv-shows">TV Shows</a>
-      <div class="cb-dropdown">
-        <button class="cb-nav-link cb-dropdown-toggle" type="button">Genres <i class="bi bi-chevron-down"></i></button>
-        <div class="cb-dropdown-menu cb-dropdown-scroll">
-          <a class="cb-dropdown-item" href="/category/action">Action</a>
-          <a class="cb-dropdown-item" href="/category/adventure">Adventure</a>
-          <a class="cb-dropdown-item" href="/category/animation">Animation</a>
-          <a class="cb-dropdown-item" href="/category/comedy">Comedy</a>
-          <a class="cb-dropdown-item" href="/category/crime">Crime</a>
-          <a class="cb-dropdown-item" href="/category/documentary">Documentary</a>
-          <a class="cb-dropdown-item" href="/category/drama">Drama</a>
-          <a class="cb-dropdown-item" href="/category/family">Family</a>
-          <a class="cb-dropdown-item" href="/category/fantasy">Fantasy</a>
-          <a class="cb-dropdown-item" href="/category/horror">Horror</a>
-          <a class="cb-dropdown-item" href="/category/mystery">Mystery</a>
-          <a class="cb-dropdown-item" href="/category/romance">Romance</a>
-          <a class="cb-dropdown-item" href="/category/sci-fi">Sci-Fi</a>
-          <a class="cb-dropdown-item" href="/category/thriller">Thriller</a>
-          <a class="cb-dropdown-item" href="/category/western">Western</a>
-        </div>
-      </div>
-      <div class="cb-dropdown">
-        <button class="cb-nav-link cb-dropdown-toggle" type="button">Year <i class="bi bi-chevron-down"></i></button>
-        <div class="cb-dropdown-menu cb-dropdown-scroll">
-        </div>
-      </div>
       <a class="cb-nav-link" href="#" id="cbWatchlistNav"><i class="bi bi-bookmark"></i> My List</a>
     </nav>
     <div class="cb-header-actions">
@@ -216,7 +188,6 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Popular Now</h2>
-      <a href="/movies" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="popularRow"></div>
   </section>
@@ -225,7 +196,6 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Latest Episodes</h2>
-      <a href="/episodes" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="latestEpisodesRow"></div>
   </section>
@@ -234,7 +204,6 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Latest TV Shows</h2>
-      <a href="/tv-shows" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="latestTVRow"></div>
   </section>
@@ -243,7 +212,6 @@
   <section class="cb-section cb-row-section">
     <div class="cb-section-header">
       <h2 class="cb-section-title"><span class="cb-title-bar"></span> Top Rated</h2>
-      <a href="/most-viewed" class="cb-view-all">See all <i class="bi bi-arrow-right"></i></a>
     </div>
     <div class="cb-row" id="topRatedRow"></div>
   </section>
@@ -293,17 +261,8 @@
     <span id="cbMobileUserName">Guest</span>
   </div>
   <nav class="cb-mobile-nav">
-    <a class="cb-mobile-link" href="/"><i class="bi bi-house"></i> Home</a>
-    <a class="cb-mobile-link" href="/movies"><i class="bi bi-film"></i> Movies</a>
-    <a class="cb-mobile-link" href="/tv-shows"><i class="bi bi-tv"></i> TV Shows</a>
     <a class="cb-mobile-link" href="#" id="cbMobileWatchlist"><i class="bi bi-bookmark"></i> My Watchlist</a>
     <div class="cb-mobile-divider"></div>
-    <a class="cb-mobile-link" href="/category/action"><i class="bi bi-lightning"></i> Action</a>
-    <a class="cb-mobile-link" href="/category/drama"><i class="bi bi-heart"></i> Drama</a>
-    <a class="cb-mobile-link" href="/category/comedy"><i class="bi bi-emoji-smile"></i> Comedy</a>
-    <a class="cb-mobile-link" href="/category/sci-fi"><i class="bi bi-rocket"></i> Sci-Fi</a>
-    <a class="cb-mobile-link" href="/category/horror"><i class="bi bi-exclamation-octagon"></i> Horror</a>
-    <a class="cb-mobile-link" href="/category/thriller"><i class="bi bi-eye"></i> Thriller</a>
     <div class="cb-mobile-divider"></div>
   </nav>
 </div>
@@ -318,10 +277,6 @@
         <p class="cb-footer-tagline">Your personal streaming guide · December 2026</p>
       </div>
       <div class="cb-footer-links">
-        <a href="/movies">Movies</a>
-        <a href="/tv-shows">TV Shows</a>
-        <a href="/category/action">Action</a>
-        <a href="/category/drama">Drama</a>
       </div>
     </div>
     <div class="cb-footer-bottom">
@@ -339,6 +294,6 @@
 
 </div><!-- end #app -->
 
-<script defer src="app.js?v=4"></script>
+<script defer src="app.js?v=5"></script>
 </body>
 </html>

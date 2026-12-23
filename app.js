@@ -435,6 +435,14 @@ async function renderTop10() {
         <div class="cb-top10-poster-overlay"><i class="bi bi-play-fill"></i></div>
       </div>
     `;
+    const img = item.querySelector('img');
+    const noPoster = () => {
+      const ph = document.createElement('div');
+      ph.className = 'poster-fallback';
+      ph.textContent = m.Title;
+      img.replaceWith(ph);
+    };
+    if (!m.Poster || m.Poster === 'N/A') noPoster(); else img.onerror = noPoster;
     item.addEventListener('click', e => { e.preventDefault(); openModal(m.imdbID); });
     container.appendChild(item);
   });
@@ -460,7 +468,8 @@ function renderContinueWatching() {
   const section = document.getElementById('cbContinueWatching');
   const grid = document.getElementById('cbCwGrid');
   if (!section || !grid) return;
-  if (!S.history.length) { section.style.display = 'none'; return; }
+  const inList = document.getElementById('watchlistSection')?.style.display !== 'none';
+  if (!S.history.length || inList) { section.style.display = 'none'; return; }
   section.style.display = '';
   grid.innerHTML = '';
   S.history.slice(0, 8).forEach(m => grid.appendChild(buildCard(m, { cw: true })));
@@ -826,6 +835,7 @@ function showWatchlistView() {
         sections.forEach(s => { s.style.removeProperty('display'); });
         wlSection.style.display = 'none';
         backBtn.remove();
+        renderContinueWatching();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
       header.prepend(backBtn);
